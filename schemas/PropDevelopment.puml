@@ -1,0 +1,118 @@
+@startuml PropDevelopment C4 Container Diagram
+!includeurl https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Container.puml
+
+' ========== System Scope Boundary ==--------
+Boundary(PropDevelopment, "PropDevelopment", "Крупная строительная компания")
+
+' ========== Группа сервисов для клиентов ==--------
+Boundary(ClientServices, "Группа сервисов для клиентов") {
+  Person(Client, "Клиент", "Покупатель жилья")
+  Container(Vitrina, "Витрина продаж", "JavaScript, React", "Витрина для подбора и бронирования объектов недвижимости")
+  Container(ClientTour, "client-tour-app", "Kotlin, SpringBoot", "Приложение для 3D-тура по объекту недвижимости")
+  Container(ClientMart, "client-mart-app", "Kotlin, SpringBoot", "Приложение для онлайн-сделок и информации об недвижимости")
+  Container(ClientCRM, "client-crm-app", "SpringBoot, ElasticSearch, Dynamics CRM", "Система управления клиентскими данными")
+  Container(ClientMartEstate, "client-mart-estate-app", "Kotlin, SpringBoot", "Приложение для управления информацией об объектах недвижимости")
+
+  Container(DbVitrina, "Витрина продаж (DB)", "PostgreSQL", "База данных витрины")
+  Container(DbClientTour, "client-tour-db", "PostgreSQL", "База данных онлайн-тура")
+  Container(DbClientMart, "client-mart-db", "PostgreSQL", "База данных сделок и недвижимости")
+  Container(DbClientCRM, "crm-db", "MSSQL", "База данных CRM клиентов")
+  Container(DbClientMartEstate, "client-mart-estate-db", "PostgreSQL", "База данных объектов недвижимости")
+
+  Container(AuthService, "auth-service-1", "Keycloak", "Сервис аутентификации покупателей")
+  Container(DbAuth, "auth-db-1", "PostgreSQL", "База данных аутентификации")
+}
+
+' ========== Группа сервисов ЖКУ ==--------
+Boundary(TenantServices, "Группа сервисов ЖКУ") {
+  Person(Owner, "Собственник", "Владелец жилья")
+  Container(TenantVitrina, "Витрина ЖКУ", "Mobile app (iOS, Android)", "Мобильное приложение для собственников")
+  Container(TenantCore, "tenant-core-app", "Kotlin, SpringBoot", "Приложение для предоставления услуг собственникам")
+  Container(TenantCRM, "CRM", "Kotlin, Spring Boot", "Система управления данными собственников")
+
+  Container(DbTenantCore, "tenant-core-db", "PostgreSQL", "База данных услуг ЖКХ")
+  Container(DbTenantCRM, "crm-tenant-db", "PostgreSQL", "База данных CRM собственников")
+
+  System(UxCompanies, "Поставщики ресурсов ЖКХ", "Управляющие компании")
+  System(PaymentSys, "Платёжная система", "Провайдер онлайн-платежей")
+}
+
+' ========== Финансы ==--------
+Boundary(Finance, "Финансы") {
+  Person(Accountant, "Бухгалтер", "Ведёт бухгалтерский учёт")
+  Container(AccountantService, "accountant-service-1", "Keycloak", "Система бухгалтерского учёта")
+  Container(DbAccountant, "accountant-db", "PostgreSQL", "База данных финансового учёта")
+  Container(AdFinance, "Active Directory", "MS Active Directory", "Служба каталогов для финансовых сервисов")
+}
+
+' ========== Data ==--------
+Boundary(Data, "Data") {
+  Person(BiAnalyst, "Аналитик BI", "Анализирует данные и готовит отчётность")
+  Person(BizAnalyst, "Бизнес-аналитик", "Оптимизирует процессы и развивает бизнес-системы")
+  Container(Dwh, "Хранилище данных", "Greenplum", "Единое хранилище danych для всех систем")
+  Container(DwhStorage, "DWH Хранилище", "S3", "Физическое хранилище данных DWH")
+  Container(AdData, "Active Directory Data", "MS Active Directory", "Служба каталогов для BI/отчётности")
+}
+
+' ========== Инфраструктура ==--------
+Boundary(Infra, "Инфраструктура") {
+  Container(AdAll, "Active Directory", "MS Active Directory", "Центральная служба каталогов")
+  Container(Firewall, "Firewall", "Межсетевой экран для доступа клиентов")
+}
+
+' ========== Внешние системы ==--------
+System(GovRegistry, "Государственные регистрационные органы", "Отвечают за регистрационные действия")
+
+' ========== Relationships - Клиенты ==--------
+Rel(Client, Vitrina, "Просмотр и бронирование\n[HTTP/REST]", "Снаружи через Firewall")
+Rel(Vitrina, AuthService, "Аутентификация\n[REST]", "Через auth-service-1")
+Rel(Vitrina, ClientMart, "Получить данные по объектам\n[REST]")
+Rel(Vitrina, ClientTour, "Запуск онлайн-тура\n[REST]")
+
+Rel(ClientMart, DbClientMart, "CRUD\n[JDBC]")
+Rel(ClientTour, DbClientTour, "CRUD\n[JDBC]")
+Rel(ClientCRM, DbClientCRM, "CRUD\n[JDBC]")
+Rel(ClientMartEstate, DbClientMartEstate, "CRUD\n[JDBC]")
+
+Rel(AuthService, DbAuth, "CRUD\n[JDBC]")
+
+' ========== Relationships - Собственники ==--------
+Rel(Owner, TenantVitrina, "Доступ к приложению\n[Mobile App]", "Снаружи через Firewall")
+Rel(TenantVitrina, TenantCore, "Получение услуг\n[REST, WebSockets]")
+Rel(TenantCore, DbTenantCore, "CRUD\n[JDBC]")
+Rel(TenantCore, TenantCRM, "Получение клиентских данных\n[REST]")
+Rel(TenantCRM, DbTenantCRM, "CRUD\n[JDBC]")
+
+Rel(TenantCore, PaymentSys, "Оплатить ЖКУ\n[REST]")
+Rel(TenantCore, UxCompanies, "Интеграция с УК\n[REST]")
+
+' ========== Relationships - Финансы ==--------
+Rel(Accountant, AccountantService, "Ведение учёта\n[HTTP/REST]")
+Rel(AccountantService, DbAccountant, "CRUD\n[JDBC]")
+Rel(AccountantService, AdFinance, "Аутентификация\n[LDAP]")
+
+' ========== Relationships - Data ==--------
+Rel(ClientCRM, Dwh, "Передача сырых данных\n[CDC]")
+Rel(ClientMart, Dwh, "Передача сырых данных\n[CDC]")
+Rel(DbTenantCore, Dwh, "Передача сырых данных\n[CDC]")
+Rel(DbTenantCRM, Dwh, "Передача сырых данных\n[CDC]")
+Rel(DbAccountant, Dwh, "Передача сырых данных\n[CDC]")
+
+Rel(Dwh, DwhStorage, "Хранение данных")
+
+Rel(BiAnalyst, Dwh, "Анализ данных\n[BI Tools]")
+Rel(BizAnalyst, AdData, "Аутентификация\n[LDAP]")
+
+' ========== Relationships - Внутри клиентов ==--------
+Rel(ClientCRM, ClientMart, "Публикация каталога\n[Kafka]")
+Rel(ClientMart, DbClientMartEstate, "Получение данных\n[JDBC]")
+
+' ========== Роли и админ ==--------
+Rel(ClientCRM, AdAll, "Аутентификация менеджеров\n[LDAP]")
+Rel(AccountantService, AdAll, "Аутентификация бухгалтерии\n[LDAP]")
+Rel(Dwh, AdAll, "Аутентификация аналитиков\n[LDAP]")
+
+' ========== Внешние системы ==--------
+Rel(ClientMart, GovRegistry, "Регистрация сделок\n[SOAP]")
+
+@enduml
