@@ -1,0 +1,51 @@
+@startuml PropDevelopment Smart Home Context
+!includeurl https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Container.puml
+
+' ========== System Scope Boundary ==------
+Boundary(PropDevelopment, "PropDevelopment", "Крупная строительная компания")
+
+' ========== Внешние акторы ==------
+Person(User, "Жилец / Собственник", "Владелец жилья")
+Person(Partner, "Партнёр (Поставщик)", "Поставщик сервисов Умный дом")
+
+' ========== Mobile App (существующая система) ==------
+Boundary(TenantVitrinaBoundary, "Mobile App (Собственники)") {
+  Container(TenantVitrina, "Mobile App", "Mobile app (iOS, Android)", "Мобильное приложение для собственников")
+}
+
+' ========== PropDevelopment Core Systems ==------
+Boundary(TenantServices, "Группа сервисов ЖКУ") {
+  Container(TenantCore, "tenant-core-app", "Kotlin, SpringBoot", "Приложение для предоставления услуг")
+  Container(TenantCRM, "tenant-crm-app", "Kotlin, Spring Boot", "Система управления данными собственников")
+  
+  Container(DbTenantCore, "tenant-core-db", "PostgreSQL", "База данных услуг ЖКХ")
+  Container(DbTenantCRM, "crm-tenant-db", "PostgreSQL", "База данных CRM собственников")
+}
+
+' ========== External Smart Home Platform ==------
+Boundary(SmartHomePlatform, "External Smart Home Platform") {
+  Container(SmartDoorphone, "Smart Doorphone Platform", "External Platform", "Платформа интеллектуального домофона")
+  Container(SmartGate, "Smart Gate Platform", "External Platform", "Платформа интеллектуального шлагбаума")
+}
+
+' ========== Relationships ==------
+Rel(User, SmartDoorphone, "Uses biometric access\n[HTTP/REST]")
+Rel(User, SmartGate, "Auto-open via license plate\n[HTTP/REST]")
+Rel(User, TenantVitrina, "Manages smart home features\n[Mobile App]")
+
+Rel(TenantVitrina, SmartDoorphone, "Displays video, opens door\n[HTTP/REST]")
+Rel(TenantVitrina, SmartGate, "Requests gate open\n[HTTP/REST]")
+Rel(TenantVitrina, TenantCore, "Reports issues, requests service\n[REST]")
+
+Rel(TenantCore, DbTenantCore, "CRUD\n[JDBC]")
+Rel(TenantCRM, DbTenantCRM, "CRUD\n[JDBC]")
+
+Rel(TenantCRM, SmartDoorphone, "Sync owner permissions\n[HTTP/REST]")
+Rel(TenantCRM, SmartGate, "Sync vehicle permissions\n[HTTP/REST]")
+
+Rel(Partner, SmartDoorphone, "Maintains platform\n[HTTP/REST]")
+Rel(Partner, SmartGate, "Maintains platform\n[HTTP/REST]")
+Rel(Partner, TenantCRM, "Receive ownership data\n[HTTP/REST]")
+Rel(Partner, TenantCore, "Sync maintenance data\n[HTTP/REST]")
+
+@enduml
